@@ -9,7 +9,8 @@ import logging
 
 import numpy as np
 
-from . import xls_glass
+from opticalglass import xls_glass
+from opticalglass import glasserror
 
 
 class SchottCatalog(xls_glass.GlassCatalogPandas):
@@ -76,7 +77,10 @@ class SchottCatalog(xls_glass.GlassCatalogPandas):
 
     def create_glass(self, gname: str) -> 'SchottGlass':
         """ Create an instance of the glass `gname`. """
-        return SchottGlass(gname)
+        if gname in self:
+            return SchottGlass(gname)
+        else:
+            raise glasserror.GlassNotFoundError(self.catalog_name(), gname)
 
 
 class SchottGlass(xls_glass.GlassPandas):

@@ -12,7 +12,8 @@ import logging
 
 import numpy as np
 
-from . import xls_glass
+from opticalglass import xls_glass
+from opticalglass import glasserror
 
 
 class HikariCatalog(xls_glass.GlassCatalogPandas):
@@ -76,7 +77,10 @@ class HikariCatalog(xls_glass.GlassCatalogPandas):
 
     def create_glass(self, gname: str) -> 'HikariGlass':
         """ Create an instance of the glass `gname`. """
-        return HikariGlass(gname)
+        if gname in self:
+            return HikariGlass(gname)
+        else:
+            raise glasserror.GlassNotFoundError(self.catalog_name(), gname)
 
 
 class HikariGlass(xls_glass.GlassPandas):

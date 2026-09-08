@@ -11,7 +11,8 @@ import logging
 
 import numpy as np
 
-from . import xls_glass
+from opticalglass import xls_glass
+from opticalglass import glasserror
 
 
 class SumitaCatalog(xls_glass.GlassCatalogPandas):
@@ -74,7 +75,10 @@ class SumitaCatalog(xls_glass.GlassCatalogPandas):
 
     def create_glass(self, gname: str) -> 'SumitaGlass':
         """ Create an instance of the glass `gname`. """
-        return SumitaGlass(gname)
+        if gname in self:
+            return SumitaGlass(gname)
+        else:
+            raise glasserror.GlassNotFoundError(self.catalog_name(), gname)
 
 
 class SumitaGlass(xls_glass.GlassPandas):

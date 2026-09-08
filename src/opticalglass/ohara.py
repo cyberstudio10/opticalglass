@@ -9,7 +9,8 @@ import logging
 
 import numpy as np
 
-from . import xls_glass
+from opticalglass import xls_glass
+from opticalglass import glasserror
 
 
 class OharaCatalog(xls_glass.GlassCatalogPandas):
@@ -66,7 +67,10 @@ class OharaCatalog(xls_glass.GlassCatalogPandas):
 
     def create_glass(self, gname: str) -> 'OharaGlass':
         """ Create an instance of the glass `gname`. """
-        return OharaGlass(gname)
+        if gname in self:
+            return OharaGlass(gname)
+        else:
+            raise glasserror.GlassNotFoundError(self.catalog_name(), gname)
 
 
 class OharaGlass(xls_glass.GlassPandas):

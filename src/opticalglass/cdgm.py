@@ -10,7 +10,8 @@ import logging
 import numpy as np
 import pandas as pd
 
-from . import xls_glass
+from opticalglass import xls_glass
+from opticalglass import glasserror
 
 
 def decode_dispersion_coefs(glas: pd.Series) -> tuple[list, str]:
@@ -79,7 +80,10 @@ class CDGMCatalog(xls_glass.GlassCatalogPandas):
     
     def create_glass(self, gname: str) -> 'CDGMGlass':
         """ Create an instance of the glass `gname`. """
-        return CDGMGlass(gname)
+        if gname in self:
+            return CDGMGlass(gname)
+        else:
+            raise glasserror.GlassNotFoundError(self.catalog_name(), gname)
 
 
 class CDGMGlass(xls_glass.GlassPandas):
