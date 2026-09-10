@@ -73,9 +73,13 @@ def create_glass(*name_catalog) -> OpticalMedium:
     def _create_glass(gname: str, catalog: Optional[str] = None, 
                       library: Optional[str] = None) -> OpticalMedium:
         if catalog == "rindexinfo":
-            material = rindexinfo.create_glass(gname)
-            og_glass_libs['rii']['rindexinfo'][gname] = material
-            return material
+            try:
+                material = rindexinfo.create_glass(gname)
+            except ge.GlassURLNotFoundError:
+                raise ge.GlassNotFoundError(catalog, gname)
+            else:
+                og_glass_libs['rii']['rindexinfo'][gname] = material
+                return material
         else:
             if library is not None:
                 lib = og_glass_libs[library]

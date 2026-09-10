@@ -34,7 +34,7 @@ from opticalglass.caselessDictionary import CaselessDictionary
 from opticalglass.glasslibs import (GlassCatalogBase, GlassLibrary, 
                                     calc_glass_map_arrays)
 from opticalglass.opticalmedium import OpticalMedium, InterpolatedMedium
-from opticalglass.glasserror import GlassDBNotSupported
+from opticalglass.glasserror import GlassDBNotSupported, GlassURLNotFoundError
 from .spectral_lines import get_wavelength
 from . import util as og_util
 
@@ -128,18 +128,20 @@ def read_rii_file(filename: str | Path):
 
 def read_rii_url(url:str):
     ''' given a url to a RII file, return a yaml instance. '''
-    r = requests.get(url, allow_redirects=True)
-
-    r.encoding = r.apparent_encoding
-    inpt = r.text
-
-    yaml_data = yaml.safe_load(inpt)
-
     # hack url with Path because RII url looks a lot like a file path
     url_path = Path(urllib.parse.unquote(url))
     db, name, catalog = get_glassname_from_filepath(url_path)
 
-    return yaml_data, name, catalog, db
+    r = requests.get(url, allow_redirects=True)
+    if r.status_code == requests.codes.ok:
+        r.encoding = r.apparent_encoding
+        inpt = r.text
+
+        yaml_data = yaml.safe_load(inpt)
+
+        return yaml_data, name, catalog, db
+    else:
+        raise GlassURLNotFoundError(url, name, catalog, db)
 
 
 def create_material(yaml_data:Any, 

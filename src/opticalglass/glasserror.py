@@ -26,6 +26,16 @@ class GlassNotFoundError(GlassError):
         self.name = name
 
 
+class GlassURLNotFoundError(GlassError):
+    """ Exception raised when glass URL not found """
+
+    def __init__(self, url, name, catalog, db):
+        self.url = url
+        self.catalog = catalog
+        self.name = name
+        self.db = db
+
+
 class GlassDataNotFoundError(GlassError):
     """ Exception raised when glass data item not found """
 
