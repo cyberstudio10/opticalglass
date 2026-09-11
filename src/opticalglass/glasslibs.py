@@ -159,19 +159,20 @@ class GlassLibrary(MutableMapping):
         """
         def find_paths(library, glass_name: str, path_list):
             for lib_key in library.search_order:
-                lib = library._lib[lib_key]
-                glasscat_path.append(lib_key)
-                if glass_name in lib:
-                    if isinstance(lib, GlassCatalogBase):
-                        full_path = glasscat_path.copy()
-                        full_path.append(glass_name)
-                        full_path.reverse()
-                        path_list.append(full_path)
-                        glasscat_path.pop()
-                        continue
-                    else:
-                        path_list = find_paths(lib, glass_name, path_list)
-                glasscat_path.pop()
+                if lib_key in library:
+                    lib = library[lib_key]
+                    glasscat_path.append(lib_key)
+                    if glass_name in lib:
+                        if isinstance(lib, GlassCatalogBase):
+                            full_path = glasscat_path.copy()
+                            full_path.append(glass_name)
+                            full_path.reverse()
+                            path_list.append(full_path)
+                            glasscat_path.pop()
+                            continue
+                        else:
+                            path_list = find_paths(lib, glass_name, path_list)
+                    glasscat_path.pop()
             return path_list
         
         path_list = []
@@ -191,17 +192,18 @@ class GlassLibrary(MutableMapping):
         """
         def find_catalogs(library, cat_name: str, cat_list):
             for lib_key in library.search_order:
-                lib = library._lib[lib_key]
-                glasscat_path.append(lib_key)
-                if lib.name.casefold() == cat_name_cf:
-                    cat_path = glasscat_path.copy()
-                    cat_path.reverse()
-                    cat_list.append((lib, cat_path))
+                if lib_key in library:
+                    lib = library[lib_key]
+                    glasscat_path.append(lib_key)
+                    if lib.name.casefold() == cat_name_cf:
+                        cat_path = glasscat_path.copy()
+                        cat_path.reverse()
+                        cat_list.append((lib, cat_path))
+                        glasscat_path.pop()
+                        continue
+                    if cat_name in lib:
+                        cat_list = find_catalogs(lib, cat_name, cat_list)
                     glasscat_path.pop()
-                    continue
-                if cat_name in lib:
-                    cat_list = find_catalogs(lib, cat_name, cat_list)
-                glasscat_path.pop()
             return cat_list
         
         cat_list = []
