@@ -36,7 +36,6 @@ class ModelGlass(om.OpticalMedium):
         self.bdhl_model = Buchdahl2(self.n, self.v)
 
     def __str__(self):
-        # return 'ModelGlass ' + self.label + ': ' + om.glass_encode(self.n, self.v)
         return f"ModelGlass {self.label}: {om.glass_encode(self.n, self.v)}"
     
     def __repr__(self):
