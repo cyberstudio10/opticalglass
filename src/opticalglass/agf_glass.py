@@ -87,7 +87,7 @@ def get_glass_map_arrays(cat: 'AGFCatalog', d_str, F_str, C_str, **kwargs):
         return nd, vd, Pab, coefs[0], coefs[1], gnames_used
 
 
-def summary_plots(opt_medium, opt_medium_yaml=None):
+def summary_plots(opt_medium: OpticalMedium, opt_medium_yaml=None):
     """ plot refractive index and thruput data, when available. """
     import matplotlib.pyplot as plt
     if opt_medium_yaml is None:
@@ -96,7 +96,11 @@ def summary_plots(opt_medium, opt_medium_yaml=None):
     if opt_medium_yaml is not None:
         print(f"{[d['type'] for d in opt_medium_yaml['DATA']]}")
 
-    plt.plot(opt_medium.wvls, opt_medium.calc_rindex(opt_medium.wvls), 
+    if hasattr(opt_medium, 'wvls'):
+        wvls = opt_medium.wvls
+    else:
+        wvls = np.linspace(*opt_medium.get_wl_range(), 100)
+    plt.plot(wvls, opt_medium.calc_rindex(wvls), 
              label='ref index')
 
     if getattr(opt_medium, 'kvals', None) is not None:
