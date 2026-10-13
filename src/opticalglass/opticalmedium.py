@@ -13,7 +13,7 @@ from typing import (Protocol, runtime_checkable)
 from numpy.typing import NDArray
 from abc import abstractmethod
 
-from scipy.interpolate import interp1d
+import scipy.interpolate as sciint
 
 from .spectral_lines import get_wavelength
 
@@ -252,22 +252,36 @@ class InterpolatedMedium(OpticalMedium):
         self.update()
 
     def update(self) -> None:
-        if len(self.wvls) == 1:
+        """ rebuild the interpolation functions """
+        def enforce_ascending(wvls: list[float], rndx: list[float]):
+            """ make_interp_spline requires that the x values be in ascending order. This function checks the order and reverses the lists if necessary. """
+            wvls = wvls.copy()
+            rndx = rndx.copy()
+            if float(wvls[0]) > float(wvls[-1]):
+                wvls.reverse()
+                rndx.reverse()
+            return wvls, rndx
+        
+        if (num_wvls:=len(self.wvls)) == 1:
             self.rindex_interp = lambda wv: self.rndx[0]
+        elif num_wvls == 2:
+            self.rindex_interp = lambda wv: (self.rndx[0] + (wv - self.wvls[0]) 
+                                             * (self.rndx[1] - self.rndx[0]) 
+                                             / (self.wvls[1] - self.wvls[0]))
         else:
-            self.rindex_interp = interp1d(self.wvls, self.rndx, kind='cubic',
-                                          assume_sorted=False,
-                                          bounds_error=False, 
-                                          fill_value='extrapolate')
+            wvls, rndx = enforce_ascending(self.wvls, self.rndx)
+            if num_wvls == 3:
+                self.rindex_interp = sciint.make_interp_spline(wvls, rndx, k=2)
+            else:
+                self.rindex_interp = sciint.make_interp_spline(wvls, rndx, k=3)
+
         if self.kvals is not None:
             if len(self.kvals_wvls) == 1:
                 self.kvals_interp = lambda wv: self.kvals[0]
             else:
-                self.kvals_interp = interp1d(self.kvals_wvls, self.kvals, 
-                                             kind='cubic',
-                                             assume_sorted=False,
-                                             bounds_error=False, 
-                                             fill_value='extrapolate')
+                wvls, rndx = enforce_ascending(self.kvals_wvls, self.kvals)
+                self.kvals_interp = sciint.make_interp_spline(wvls, rndx, k=3)
+
         else:
             self.kvals_interp = None
 
