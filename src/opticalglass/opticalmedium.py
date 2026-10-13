@@ -18,6 +18,18 @@ import scipy.interpolate as sciint
 from .spectral_lines import get_wavelength
 
 
+def glass_code(medium: 'OpticalMedium') -> str:
+    """ returns the glass code for the medium, if defined"""
+    if medium.within_wl_range('F') and medium.within_wl_range('C'):
+        nd = medium.rindex('d')
+        nF = medium.rindex('F')
+        nC = medium.rindex('C')
+        vd = (nd - 1)/(nF - nC)
+        return str(glass_encode(nd, vd))
+    else:
+        return ''
+
+
 def glass_encode(n: float, v: float) -> str:
     """ encode index and v-number as a 6 digit code. 
 
@@ -286,11 +298,7 @@ class InterpolatedMedium(OpticalMedium):
             self.kvals_interp = None
 
     def glass_code(self) -> str:
-        nd = self.rindex('d')
-        nF = self.rindex('F')
-        nC = self.rindex('C')
-        vd = (nd - 1)/(nF - nC)
-        return str(glass_encode(nd, vd))
+        return glass_code(self)
 
     def name(self) -> str:
         if self.label == '':

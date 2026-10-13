@@ -8,7 +8,7 @@
 .. codeauthor: Michael J. Hayford
 """
 
-from opticalglass.opticalmedium import OpticalMedium, glass_encode
+import opticalglass.opticalmedium as om
 from opticalglass.buchdahl import Buchdahl1, Buchdahl2
 
 
@@ -25,7 +25,7 @@ def model_from_glasses(gla1, gla2):
     return b, m
 
 
-class ModelGlass(OpticalMedium):
+class ModelGlass(om.OpticalMedium):
     """ Optical medium defined by a glass code, i.e. index - V number pair """
 
     def __init__(self, nd: float, vd: float, mat: str, cat: str='user'):
@@ -36,8 +36,9 @@ class ModelGlass(OpticalMedium):
         self.bdhl_model = Buchdahl2(self.n, self.v)
 
     def __str__(self):
-        return 'ModelGlass ' + self.label + ': ' + glass_encode(self.n, self.v)
-
+        # return 'ModelGlass ' + self.label + ': ' + om.glass_encode(self.n, self.v)
+        return f"ModelGlass {self.label}: {om.glass_encode(self.n, self.v)}"
+    
     def __repr__(self):
         return ('ModelGlass(nd=' + str(self.n) +
                 ', vd=' + str(self.v) +
@@ -49,11 +50,11 @@ class ModelGlass(OpticalMedium):
             self.bdhl_model = Buchdahl2(self.n, self.v)
 
     def glass_code(self):
-        return glass_encode(self.n, self.v)
+        return om.glass_encode(self.n, self.v)
 
     def name(self):
         if self.label == '':
-            return glass_encode(self.n, self.v)
+            return self.glass_code()
         else:
             return self.label
 

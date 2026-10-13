@@ -17,6 +17,7 @@ from numpy.typing import NDArray
 import ZemaxGlass.ZemaxGlass as zg
 
 from opticalglass.opticalmedium import OpticalMedium
+import opticalglass.opticalmedium as om
 from opticalglass.spectral_lines import get_wavelength
 from opticalglass import buchdahl
 from opticalglass import util
@@ -196,11 +197,7 @@ class AGFMedium(OpticalMedium):
         return self._catalog_name
 
     def glass_code(self) -> str:
-        nd = self.rindex('d')
-        nF = self.rindex('F')
-        nC = self.rindex('C')
-        vd = (nd - 1)/(nF - nC)
-        return str(1000*round((nd - 1), 3) + round(vd/100, 3))
+        return om.glass_code(self)
 
     def rindex(self, wvl: float | str) -> float:
         """Returns the refractive index from the quadratic model at wvl."""

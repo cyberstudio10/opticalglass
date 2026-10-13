@@ -33,6 +33,7 @@ import opticalglass.rii_download as rii_download
 from opticalglass.caselessDictionary import CaselessDictionary
 from opticalglass.glasslibs import (GlassCatalogBase, GlassLibrary, 
                                     calc_glass_map_arrays)
+import opticalglass.opticalmedium as om
 from opticalglass.opticalmedium import OpticalMedium, InterpolatedMedium
 from opticalglass.glasserror import GlassDBNotSupported, GlassURLNotFoundError
 from .spectral_lines import get_wavelength
@@ -572,11 +573,7 @@ class RIIMedium(OpticalMedium):
         return self._catalog_name
 
     def glass_code(self) -> str:
-        nd = self.rindex('d')
-        nF = self.rindex('F')
-        nC = self.rindex('C')
-        vd = (nd - 1)/(nF - nC)
-        return str(1000*round((nd - 1), 3) + round(vd/100, 3))
+        return om.glass_code(self)
 
     def update(self) -> None:
         if self.kvals is not None:

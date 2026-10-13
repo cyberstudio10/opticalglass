@@ -11,7 +11,7 @@
 import numpy as np
 from scipy import linalg
 
-from .opticalmedium import OpticalMedium
+import opticalglass.opticalmedium as om
 from .spectral_lines import get_wavelength
 
 
@@ -73,7 +73,7 @@ def fit_buchdahl_coords(indices, degree=2,
     return rind0, coefs
 
 
-class Buchdahl(OpticalMedium):
+class Buchdahl(om.OpticalMedium):
     """Quadratic Buchdahl refractive index model.
 
     .. math::
@@ -121,11 +121,7 @@ class Buchdahl(OpticalMedium):
         return self._catalog_name
 
     def glass_code(self):
-        nd = self.rindex('d')
-        nF = self.rindex('F')
-        nC = self.rindex('C')
-        vd = (nd - 1)/(nF - nC)
-        return str(1000*round((nd - 1), 3) + round(vd/100, 3))
+        return om.glass_code(self)
 
     def rindex(self, wvl):
         """Returns the refractive index from the quadratic model at wvl."""

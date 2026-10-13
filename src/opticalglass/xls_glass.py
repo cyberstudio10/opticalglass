@@ -37,6 +37,7 @@ from abc import abstractmethod
 
 from . import buchdahl
 from . import glasserror as ge
+from . import opticalmedium as om
 from .opticalmedium import OpticalMedium
 from .spectral_lines import get_wavelength
 from .glasslibs import GlassCatalogBase, GlassLibrary
@@ -548,7 +549,7 @@ class GlassPandas(OpticalMedium):
         glas = self.glass_data()
         nd = glas['refractive indices'][d_str]
         vd = glas['abbe number'][vd_str]
-        return str(1000*round((nd - 1), 3) + round(vd/100, 3))
+        return om.glass_encode(nd, vd)
 
     def glass_data(self):
         """ returns the raw spreadsheet data for the glass as a Series """
