@@ -20,6 +20,7 @@ instance of the appropriate catalog type, given the glass and catalog names.
 
 .. codeauthor: Michael J. Hayford
 """
+from collections import defaultdict
 from dataclasses import dataclass
 from functools import lru_cache
 import importlib
@@ -629,10 +630,10 @@ def glass_catalog_stats(glass_list, do_print=False):
         prefixes (dict): all the non-null prefixes used
         suffixes (dict): all the non-null suffixes used
     """
-    groups = og_util.Counter()
-    group_nums = og_util.Counter()
-    prefixes = og_util.Counter()
-    suffixes = og_util.Counter()
+    groups = defaultdict(int)
+    group_nums = defaultdict(int)
+    prefixes = defaultdict(int)
+    suffixes = defaultdict(int)
     for g in glass_list:
         gn_decode, gn, gc, glib = g
 

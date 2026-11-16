@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 
 class Counter(dict):
-    """A dict that initializes a missing key's value to 0.
+    """DEPRECATED - Use collections.defaultdict(int) instead.
 
     Example:
         track_changes = Counter()
