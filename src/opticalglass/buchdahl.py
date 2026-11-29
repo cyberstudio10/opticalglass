@@ -189,13 +189,50 @@ class Buchdahl2(Buchdahl):
         super().__init__(wv0, rind0, coefs, **kwargs)
 
     def update(self, nd, vd):
+        # nF - nC = v1*delta_om + v2*delta_om2, with v1 = b + m*v2
         omF, omC, delta_om, delta_om2 = self.om
         dFC = (nd - 1.0)/vd
-        v2 = (dFC - self.b*delta_om)/(self.m*delta_om - delta_om2)
+        v2 = (dFC - self.b*delta_om)/(self.m*delta_om + delta_om2)
         v1 = self.b + self.m*v2
         return nd, np.array([v1, v2])
 
     def update_model(self, nd, vd):
         rind0, coefs = self.update(nd, vd)
+        self.rind0 = rind0
+        self.coefs = coefs
+
+
+class Buchdahl3(Buchdahl):
+    """Quadratic refractive index model for nd, vd and the deviation of the
+    relative partial dispersion from the normal line, as listed in glass
+    catalogs.
+
+    .. math::
+
+        P_{g,F} = \\frac{n_g - n_F}{n_F - n_C} = 0.6438 - 0.001682\\nu_d + \\Delta P_{g,F}
+
+    The two model coefficients are solved so that the model reproduces
+    :math:`\\nu_d` and :math:`P_{g,F}` exactly. :math:`\\Delta P_{g,F} = 0`
+    puts the glass on the normal line through K7 and F2.
+    """
+
+    def __init__(self, nd, vd, delta_pgF=0.0, wlns=('d', 'F', 'C', 'g'),
+                 **kwargs):
+        wv0 = get_wv(wlns[0])
+        self.om = tuple(omega(get_wv(w) - wv0) for w in wlns[1:])
+        rind0, coefs = self.update(nd, vd, delta_pgF)
+        super().__init__(wv0, rind0, coefs, **kwargs)
+
+    def update(self, nd, vd, delta_pgF=0.0):
+        omF, omC, omg = self.om
+        dFC = (nd - 1.0)/vd
+        pgF = 0.6438 - 0.001682*vd + delta_pgF
+        a = np.array([[omF - omC, omF**2 - omC**2],
+                      [omg - omF, omg**2 - omF**2]])
+        coefs = np.linalg.solve(a, np.array([dFC, pgF*dFC]))
+        return nd, coefs
+
+    def update_model(self, nd, vd, delta_pgF=0.0):
+        rind0, coefs = self.update(nd, vd, delta_pgF)
         self.rind0 = rind0
         self.coefs = coefs

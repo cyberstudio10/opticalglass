@@ -9,7 +9,7 @@
 """
 
 from opticalglass.opticalmedium import OpticalMedium, glass_encode
-from opticalglass.buchdahl import Buchdahl1, Buchdahl2
+from opticalglass.buchdahl import Buchdahl1, Buchdahl2, Buchdahl3
 
 
 def model_from_glasses(gla1, gla2):
@@ -26,14 +26,27 @@ def model_from_glasses(gla1, gla2):
 
 
 class ModelGlass(OpticalMedium):
-    """ Optical medium defined by a glass code, i.e. index - V number pair """
+    """ Optical medium defined by a glass code, i.e. index - V number pair
 
-    def __init__(self, nd: float, vd: float, mat: str, cat: str='user'):
+    Optionally the deviation of the relative partial dispersion from the
+    normal line is given as well. Without it (None) the same Buchdahl2
+    maintains perfect backward compatibility - all versions of rayoptics work
+    fine without the optional argument.
+    """
+
+    def __init__(self, nd: float, vd: float, mat: str, cat: str='user',
+                 delta_pgF: float|None=None):
         self.label = mat
         self._catalog_name = cat
         self.n = nd
         self.v = vd
-        self.bdhl_model = Buchdahl2(self.n, self.v)
+        self.delta_pgF = delta_pgF
+        self.bdhl_model = self._make_model()
+
+    def _make_model(self):
+        if self.delta_pgF is None:
+            return Buchdahl2(self.n, self.v)
+        return Buchdahl3(self.n, self.v, self.delta_pgF)
 
     def __str__(self):
         return 'ModelGlass ' + self.label + ': ' + glass_encode(self.n, self.v)
@@ -41,12 +54,21 @@ class ModelGlass(OpticalMedium):
     def __repr__(self):
         return ('ModelGlass(nd=' + str(self.n) +
                 ', vd=' + str(self.v) +
+                ('' if self.delta_pgF is None
+                 else ', delta_pgF=' + str(self.delta_pgF)) +
                 ', mat=' + f"'{self.label}'" +
                 ', cat=' + f"'{self._catalog_name}'" + ')')
 
     def sync_to_restore(self):
-        if not hasattr(self, 'bdhl_model'):
-            self.bdhl_model = Buchdahl2(self.n, self.v)
+        # Older saves have no delta_pgF, and their model coefficients may come
+        # from an older version of the model: always rebuild the model.
+        if not hasattr(self, 'delta_pgF'):
+            self.delta_pgF = None
+        self.bdhl_model = self._make_model()
+
+    def __json_decode__(self, **attrs):
+        self.__dict__.update(attrs)
+        self.sync_to_restore()
 
     def glass_code(self):
         return glass_encode(self.n, self.v)
@@ -70,7 +92,10 @@ class ModelGlass(OpticalMedium):
     def meas_rindex(self, wvl):
         return self.rindex(wvl)
 
-    def update(self, nd, vd):
+    def update(self, nd, vd, delta_pgF: float|None=None):
+        """ Same arguments as the constructor: delta_pgF None selects the
+        glass map model. """
         self.n = nd
         self.v = vd
-        self.bdhl_model.update_model(nd, vd)
+        self.delta_pgF = delta_pgF
+        self.bdhl_model = self._make_model()
