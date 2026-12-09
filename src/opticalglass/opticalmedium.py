@@ -8,8 +8,10 @@
 .. codeauthor: Michael J. Hayford
 """
 
+import logging
 import numpy as np
 from typing import (Protocol, runtime_checkable)
+from itertools import pairwise
 from numpy.typing import NDArray
 from abc import abstractmethod
 
@@ -17,6 +19,7 @@ import scipy.interpolate as sciint
 
 from .spectral_lines import get_wavelength
 
+logger = logging.getLogger(__name__)
 
 def glass_code(medium: 'OpticalMedium') -> str:
     """ returns the glass code for the medium, if defined"""
@@ -218,23 +221,54 @@ class InterpolatedMedium(OpticalMedium):
                  rndx=None, kvals=None, kvals_wvls=None, cat=''):
         self.label = label
         self._catalog = cat
-        if pairs is not None:
-            self.wvls: list[float] = []
-            self.rndx: list[float] = []
-            for w, n in pairs:
-                self.wvls.append(w)
-                self.rndx.append(n)
-        else:
-            self.wvls: list[float] = wvls if wvls is not None else []
-            self.rndx: list[float] = rndx if rndx is not None else []
 
-        self.kvals: list[float]|None = kvals
-        if kvals is not None:
-            self.kvals_wvls = self.wvls if kvals_wvls is None else kvals_wvls
+        if pairs is not None:
+            wvls_inpt: list[float] = []
+            rndx_inpt: list[float] = []
+            for w, n in pairs:
+                wvls_inpt.append(w)
+                rndx_inpt.append(n)
         else:
-            self.kvals_wvls = None
+            wvls_inpt: list[float] = wvls if wvls is not None else []
+            rndx_inpt: list[float] = rndx if rndx is not None else []
+
+        wvls, rndx = self.enforce_ascending(wvls_inpt, rndx_inpt)
+        self.wvls: list[float] = wvls
+        self.rndx: list[float] = rndx
+
+        if kvals is not None:
+            if kvals_wvls is None:
+                kwvls, kvals = self.enforce_ascending(wvls_inpt, kvals)
+            else:
+                kwvls, kvals = self.enforce_ascending(kvals_wvls, kvals)
+        else:
+            kwvls = None
+
+        self.kvals_wvls: list[float]|None = kwvls
+        self.kvals: list[float]|None = kvals
 
         self.update()
+    
+    def enforce_ascending(self, x: list[float], y: list[float]) -> tuple[list[float], list[float]]:
+        """ ensures that the x values be in ascending order. 
+        
+        This function checks the order and reverses the lists if necessary. This result is then checked to ensure all elements are sorted in ascending order. 
+        """
+        x = x.copy()
+        y = y.copy()
+        # if first and last elements are not in ascending order, reverse the lists
+        if float(x[0]) > float(x[-1]):
+            logging.info(f"InterpolatedMedium -> reversing x: {self.catalog_name()}: {self.name()}")
+            x.reverse()
+            y.reverse()
+
+        # check that the individual elements are in ascending order
+        in_seq = all(x_ele <= y_ele for x_ele, y_ele in pairwise(x))
+        if not in_seq: # sort the arrays
+            logging.info(f"InterpolatedMedium -> sorting x: {self.catalog_name()}: {self.name()}")
+            x_sorted, y_sorted = zip(*sorted(zip(x, y)))
+            x, y = list(x_sorted), list(y_sorted)
+        return x, y
 
     def __repr__(self) -> str:
         return ('InterpolatedMedium(' + f"'{self.label}'" +
@@ -265,37 +299,38 @@ class InterpolatedMedium(OpticalMedium):
 
     def update(self) -> None:
         """ rebuild the interpolation functions """
-        def enforce_ascending(wvls: list[float], rndx: list[float]):
-            """ make_interp_spline requires that the x values be in ascending order. This function checks the order and reverses the lists if necessary. """
-            wvls = wvls.copy()
-            rndx = rndx.copy()
-            if float(wvls[0]) > float(wvls[-1]):
-                wvls.reverse()
-                rndx.reverse()
-            return wvls, rndx
         
-        if (num_wvls:=len(self.wvls)) == 1:
-            self.rindex_interp = lambda wv: self.rndx[0]
+        wvls, rndx = self.wvls, self.rndx
+        if (num_wvls:=len(wvls)) == 1:
+            self.rindex_interp = lambda wv: rndx[0]
         elif num_wvls == 2:
-            self.rindex_interp = lambda wv: (self.rndx[0] + (wv - self.wvls[0]) 
-                                             * (self.rndx[1] - self.rndx[0]) 
-                                             / (self.wvls[1] - self.wvls[0]))
+            self.rindex_interp = lambda wv: (rndx[0] + (wv - wvls[0]) 
+                                             * (rndx[1] - rndx[0]) 
+                                             / (wvls[1] - wvls[0]))
         else:
-            wvls, rndx = enforce_ascending(self.wvls, self.rndx)
             if num_wvls == 3:
                 self.rindex_interp = sciint.make_interp_spline(wvls, rndx, k=2)
             else:
                 self.rindex_interp = sciint.make_interp_spline(wvls, rndx, k=3)
 
-        if self.kvals is not None:
-            if len(self.kvals_wvls) == 1:
-                self.kvals_interp = lambda wv: self.kvals[0]
+        kvals_wvls, kvals = self.kvals_wvls, self.kvals
+        if kvals_wvls is not None and kvals is not None:
+            if (num_wvls:=len(kvals_wvls)) == 1:
+                kvals_interp = lambda wv: kvals[0]
+            elif num_wvls == 2:
+                kvals_interp = lambda wv: (kvals[0] + (wv - kvals_wvls[0]) * 
+                                           (kvals[1] - kvals[0]) / 
+                                           (kvals_wvls[1] - kvals_wvls[0]))
             else:
-                wvls, rndx = enforce_ascending(self.kvals_wvls, self.kvals)
-                self.kvals_interp = sciint.make_interp_spline(wvls, rndx, k=3)
-
+                if num_wvls == 3:
+                    kvals_interp = sciint.make_interp_spline(kvals_wvls, 
+                                                             kvals, k=2)
+                else:
+                    kvals_interp = sciint.make_interp_spline(kvals_wvls, 
+                                                             kvals, k=3)
         else:
-            self.kvals_interp = None
+            kvals_interp = None
+        self.kvals_interp = kvals_interp
 
     def glass_code(self) -> str:
         return glass_code(self)
