@@ -4,13 +4,23 @@
 Changelog
 =========
 
+Version 2.0.3
+=============
+The :func:`~opticalglass.opticalmedium.glass_code` function has been moved to the :mod:`~.opticalmedium` module with checking added to ensure the material is defined in the visible spectrum.
+
+Handle case for :class:`~.opticalmedium.InterpolatedMedium` where the data isn't in ascending order, as required by :func:`scipy.interpolate.make_interp_spline`. A handful of cases in |RII|_ have this data problem.
+
+Numerous updates to fix or fill in og_v2 capabilities.
+
+Update dependencies and sync with RayOptics.
+
 Version 2.0.2
 =============
 Fix rii directory name when downloaded to match environment variable specification. Patch another file read that needed UTF-8 encoding specification. Update ZemaxGlass dependency (2.0.1) to ensure AGF_files directory is installed when using conda-forge.
 
 Version 2.0.1
 =============
-Fix a crashing problem on Windows trying to read the RefractiveIndex.INFO database with an inappropriate character encoding. Revise packaging setup to ensure data files are exported correctly in all cases.
+Fix a crashing problem on Windows trying to read the |RII|_ database with an inappropriate character encoding. Revise packaging setup to ensure data files are exported correctly in all cases.
 
 Version 2.0.0
 =============
